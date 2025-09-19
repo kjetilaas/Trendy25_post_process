@@ -48,8 +48,8 @@ FATES_LITTER_AG_CWD_EL,FATES_LITTER_AG_FINE_EL,FATES_LITTER_BG_CWD_EL,FATES_LITT
 FATES_CBALANCE_ERROR,TLAI,FATES_FRACTION,area,landfrac"
 
 #For only doing the new, overwrite variables_all and vars_cdo
-variables_all=$variables_new
-vars_cdo=$vars_cdo_new
+#variables_all=$variables_new
+#vars_cdo=$vars_cdo_new
 
 variables_Cpools=("TOTSOMC" "FATES_VEGC" "TOT_WOODPRODC" "TOTCOLC" "TOTECOSYSC" "TOTLITC" "PROD100C" "PROD10C"
                 "FATES_LEAFC" "FATES_STRUCTC" "FATES_STOREC" "FATES_SAPWOODC" "FATES_FROOTC"

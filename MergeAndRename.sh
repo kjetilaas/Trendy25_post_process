@@ -2,8 +2,8 @@
 
 module load CDO/2.2.2-gompi-2023b
 
-
-experiments=('S3') #'S0' 'S1' 'S2' 'S3'
+# Define experiments and variable lists. Currently needs to run with one experiment at a time
+experiments=('S0') #'S0' 'S1' 'S2' 'S3'
 
 input_vars_list_cfluxes=("FATES_GPP" "FATES_AUTORESP" "HR" "FATES_NPP" "FATES_FIRE_CLOSS" "NBP" "FATES_GPP_PF" "FATES_NPP_PF" "FLUC")
 output_vars_list_cfluxes=("gpp" "ra" "rh" "npp" "fFire" "nbp" "gpppft" "npppft" "fLuc")
@@ -11,12 +11,12 @@ output_vars_list_cfluxes=("gpp" "ra" "rh" "npp" "fFire" "nbp" "gpppft" "npppft" 
 input_vars_list_cpools=("CSOIL" "FATES_VEGC" "CCWD" "TOT_WOODPRODC" "FATES_LEAFC" "CWOOD" "FATES_VEGC_PF")
 output_vars_list_cpools=("cSoil" "cVeg" "cCwd" "cProduct" "cLeaf" "cWood" "cVegpft")
 
-input_vars_list_physvars=("TLAI" "TSA" "PR" "FSDS" "QRUNOFF" "EVAPOTRANS" "LANDCOVERFRAC" "MRSO")
-output_vars_list_physvars=("lai" "tas" "pr" "rsds" "mrro" "evapotrans" "landCoverFrac" "mrso")
-output_vars_list_physvars_units=(" " "K" "kg m-2 s-1" "W m-2" "kg m-2 s-1" "kg m-2 s-1" " " "kg m-2")
+input_vars_list_physvars=("TLAI" "TSA" "PR" "FSDS" "QRUNOFF" "EVAPOTRANS" "LANDCOVERFRAC" "MRSO" "FATES_BURNFRAC")
+output_vars_list_physvars=("lai" "tas" "pr" "rsds" "mrro" "evapotrans" "landCoverFrac" "mrso" "burntArea")
+output_vars_list_physvars_units=(" " "K" "kg m-2 s-1" "W m-2" "kg m-2 s-1" "kg m-2 s-1" " " "kg m-2" "fraction")
 
 #This must start with "FATES_FRACTION"
-input_vars_list_all=("FATES_FRACTION" "TLAI" "TSA" "RAIN" "SNOW" "FSDS" "QSOIL" "QVEGE" "QVEGT" "QRUNOFF" "TOTSOILLIQ" "TOTSOILICE" "landfrac" "area" "FATES_NOCOMP_PATCHAREA_PF" #physical variables
+input_vars_list_all=("FATES_FRACTION" "TLAI" "TSA" "RAIN" "SNOW" "FSDS" "QSOIL" "QVEGE" "QVEGT" "QRUNOFF" "TOTSOILLIQ" "TOTSOILICE" "landfrac" "area" "FATES_NOCOMP_PATCHAREA_PF" "FATES_BURNFRAC" #physical variables
 "TOTSOMC" "TOTLITC" "FATES_VEGC" "TOT_WOODPRODC" "FATES_LITTER_AG_CWD_EL" "FATES_LITTER_BG_CWD_EL" "FATES_STRUCTC" "FATES_SAPWOODC" "FATES_LEAFC" "FATES_VEGC_PF" #Carbon pools
 "FATES_GPP"  "FATES_NEP" "FATES_AUTORESP" "HR" "FATES_NPP" "FATES_GRAZING" "FATES_FIRE_CLOSS" "FATES_SEEDS_IN_EXTERN_EL" "TOT_WOODPRODC_LOSS"  "FATES_GPP_PF" "FATES_NPP_PF" #Carbon fluxes
 )
@@ -143,8 +143,14 @@ for experiment in "${experiments[@]}"; do
         ncatted -O -a Conv*,global,d,c," " $inputpath/${variable}_${experiment}_pt1-3.nc                               
         ncatted -O -a source*,global,d,c," " $inputpath/${variable}_${experiment}_pt1-3.nc   
         ncatted -O -a title*,global,d,c," " $inputpath/${variable}_${experiment}_pt1-3.nc                             
-        ncatted -O -a history*,global,d,c," " $inputpath/${variable}_${experiment}_pt1-3.nc               
-        mv $inputpath/${variable}_${experiment}_pt1-3.nc $output_path/CLM-FATES_${experiment}_${variable_new}.nc
+        ncatted -O -a history*,global,d,c," " $inputpath/${variable}_${experiment}_pt1-3.nc       
+        if [ "$variable" == "FATES_BURNFRAC" ]; then
+            # For burnt area, rename but do not move file yet, as it needs to be modified with python script later
+            echo "Note: For burnt area, renaming but not moving file yet, as it needs to be modified with python script later"
+            mv $inputpath/${variable}_${experiment}_pt1-3.nc $inputpath/CLM-FATES_${experiment}_${variable_new}.nc
+        else
+            mv $inputpath/${variable}_${experiment}_pt1-3.nc $output_path/CLM-FATES_${experiment}_${variable_new}.nc
+        fi
     done
     echo Formatting carbon pools from $experiment
     for ((i=0; i<${#input_vars_list_cpools[@]}; i++)) do
@@ -216,9 +222,7 @@ done
 
 #Run python script
 . /nird/home/kjetisaa/xesmf_clm_fates_diagnostic/scripts/setup.sh
-python Modify_pft_lev_variables.py
-#python Loop_over_and_fix_lat_lon.py
-#NB: currently run Loop_over_and_fix_lat_lon.py manually afterwards
+python Modify_pft_lev_variables.py ${experiments[0]}  #Only one experiment at a time now, which is read from command line argument
 
 module purge
 module load NCO/5.1.9-iomkl-2022a
@@ -237,6 +241,16 @@ for experiment in "${experiments[@]}"; do
         mv $output_path/CLM-FATES_${experiment}_${var}_wBareGround.nc $output_path/CLM-FATES_${experiment}_${var}.nc        
     done
 done
+
+. /nird/home/kjetisaa/xesmf_clm_fates_diagnostic/scripts/setup.sh
+python Process_burntArea.py ${experiments[0]}  #Only one experiment at a time now, which is read from command line argument
+python Loop_over_and_fix_lat_lon.py ${experiments[0]}  #Only one experiment at a time now, which is read from command line argument
+
+echo "###"
+echo "MergeAndRename.sh done!"
+echo "Including running Process_burntArea.py and Loop_over_and_fix_lat_lon.py"
+echo "Output files are in $output_path_base/<experiment>/CLM-FATES_<experiment>_<variable>.nc"
+echo "###"
 
 if [ 2 -eq 2 ]; then
     #Sanity check:

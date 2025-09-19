@@ -43,8 +43,6 @@ if [[ $merge_1and2 -eq 1 ]]; then
     done
 fi
 
-echo "Merging pt1 and 2 from experiment ${experiments[@]}, mergeland1and2=${merge_12and3}"
-
 #Merge pt 1+2 ("all") with pt3
 if [[ $merge_12and3 -eq 1 ]]; then
     echo "Merging pt1+2 and 3 from experiment ${experiments[@]}"

@@ -2,9 +2,15 @@ import sys
 
 import xarray as xr
 import numpy as np
+import os
 
+#Take experiment as argument
+experiment = sys.argv[1]
 
-experiments=['S3'] #'S0', 'S1', 'S2', 
+print(f"Processing experiment in Modify_pft_lev_variables: {experiment}")
+
+experiments = [experiment]  # 'S0', 'S1', 'S2', 'S3' #This is legacy, only one experiment at a time now which is read from command line argument
+
 
 fates_pftname=["bare_ground","broadleaf_evergreen_tropical_tree","needleleaf_evergreen_extratrop_tree",
                "needleleaf_colddecid_extratrop_tree","broadleaf_evergreen_extratrop_tree",
